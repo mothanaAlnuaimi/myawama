@@ -7,7 +7,9 @@ const app = express();
 const prisma = new PrismaClient();
 
 app.use(cors({
-  origin: [process.env.FRONTEND_URL || 'http://localhost:5173', 'http://localhost:3000'],
+  origin: process.env.NODE_ENV === 'production' 
+    ? true 
+    : ['http://localhost:5173', 'http://localhost:3000'],
   credentials: true,
 }));
 
