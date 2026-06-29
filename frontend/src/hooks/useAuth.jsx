@@ -10,20 +10,33 @@ export function AuthProvider({ children }) {
   useEffect(() => {
     const token = localStorage.getItem('forsati_token');
     const savedUser = localStorage.getItem('forsati_user');
-    if (token && savedUser) {
-      setUser(JSON.parse(savedUser));
-      // Optionally verify token
-      authAPI.getMe()
-        .then(res => setUser(res.data))
-        .catch(() => {
-          localStorage.removeItem('forsati_token');
-          localStorage.removeItem('forsati_user');
-          setUser(null);
-        })
-        .finally(() => setLoading(false));
-    } else {
+
+    if (!token || !savedUser) {
       setLoading(false);
+      return;
     }
+
+    // نحاول نقرأ المستخدم المخزن، وإذا البيانات تالفة (JSON.parse فشل) ننضّف وما نعلّق الشاشة
+    try {
+      setUser(JSON.parse(savedUser));
+    } catch (e) {
+      console.error('بيانات المستخدم المخزنة تالفة، تم تنضيفها', e);
+      localStorage.removeItem('forsati_token');
+      localStorage.removeItem('forsati_user');
+      setUser(null);
+      setLoading(false);
+      return;
+    }
+
+    // التحقق من صلاحية التوكن من السيرفر
+    authAPI.getMe()
+      .then(res => setUser(res.data))
+      .catch(() => {
+        localStorage.removeItem('forsati_token');
+        localStorage.removeItem('forsati_user');
+        setUser(null);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const login = (token, userData) => {
