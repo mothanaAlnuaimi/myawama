@@ -9,7 +9,7 @@ button,input,select,textarea{font-family:inherit} a{text-decoration:none;color:i
 .market-hover{@apply transition-all duration-200 hover:-translate-y-1 hover:shadow-xl hover:shadow-slate-900/10}
 .yellow-btn{@apply bg-[#F4B400] hover:bg-[#F59E0B] text-[#0B1F33] font-extrabold rounded-xl transition-all shadow-sm shadow-amber-200/60 disabled:opacity-60 disabled:cursor-not-allowed}
 .navy-btn{@apply bg-[#0B1F33] hover:bg-[#102A43] text-white font-bold rounded-xl transition-all disabled:opacity-60 disabled:cursor-not-allowed}
-.soft-input{@apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#F4B400] focus:ring-4 focus:ring-amber-100}
+.soft-input{@apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-sm outline-none transition focus:border-[#F4B400] focus:ring-4 focus:ring-amber-100 text-right}
 .page-pad{@apply px-4 sm:px-6 lg:px-8}
 .bottom-nav-padding{padding-bottom:5.5rem}.scrollbar-hide::-webkit-scrollbar{display:none}.scrollbar-hide{scrollbar-width:none}
 .hero-grid{background:radial-gradient(circle at 20% 0%,rgba(244,180,0,.22),transparent 30%),linear-gradient(135deg,#0B1F33,#102A43 55%,#0F2744)}
