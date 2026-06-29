@@ -52,7 +52,8 @@ export function Input({ label, error, icon: Icon, className = '', ...props }) {
           />
         )}
         <input
-          className={`soft-input text-right ${Icon ? 'pr-10' : ''} ${className}`}
+          dir="rtl"
+          className={`soft-input ${Icon ? 'pr-10' : ''} ${className}`}
           {...props}
         />
       </div>
