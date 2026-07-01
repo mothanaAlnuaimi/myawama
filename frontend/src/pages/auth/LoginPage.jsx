@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Lock, Mail } from 'lucide-react';
+import { GoogleLogin } from '@react-oauth/google';
 import { authAPI } from '../../services/api';
 import { useAuth } from '../../hooks/useAuth';
 import { Brand } from '../../components/marketplace/MarketplaceLayout';
@@ -28,6 +29,23 @@ export default function LoginPage() {
       else nav('/');
     } catch (e) {
       setErr(e.response?.data?.error || 'تعذر تسجيل الدخول');
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function handleGoogleSuccess(credentialResponse) {
+    setErr('');
+    setLoading(true);
+    try {
+      const r = await authAPI.googleAuth({ credential: credentialResponse.credential });
+      login(r.data.token, r.data.user);
+      const role = r.data.user.role;
+      if (role === 'ADMIN') nav('/admin');
+      else if (role === 'EMPLOYER') nav('/employer');
+      else nav('/');
+    } catch (e) {
+      setErr(e.response?.data?.error || 'تعذر تسجيل الدخول بـ Google');
     } finally {
       setLoading(false);
     }
@@ -82,6 +100,26 @@ export default function LoginPage() {
           </Link>
         </div>
 
+        <div className="relative my-2">
+          <div className="absolute inset-0 flex items-center">
+            <div className="w-full border-t border-slate-200" />
+          </div>
+          <div className="relative flex justify-center text-sm">
+            <span className="bg-white px-3 text-slate-400">أو</span>
+          </div>
+        </div>
+
+        <div className="flex justify-center">
+          <GoogleLogin
+            onSuccess={handleGoogleSuccess}
+            onError={() => setErr('فشل تسجيل الدخول بـ Google')}
+            text="signin_with"
+            shape="rectangular"
+            locale="ar"
+            width="100%"
+          />
+        </div>
+
       </form>
     </AuthLayout>
   );
@@ -92,7 +130,6 @@ function AuthLayout({ title, subtitle, children }) {
     <main className="min-h-screen bg-[#F5F7FA] p-4">
       <div className="mx-auto grid min-h-[calc(100vh-2rem)] max-w-6xl overflow-hidden rounded-[2rem] bg-white shadow-xl lg:grid-cols-2">
 
-        {/* قسم الفورم */}
         <section className="flex flex-col justify-center p-6 sm:p-10">
           <Brand />
           <div className="mt-10 max-w-md">
@@ -102,7 +139,6 @@ function AuthLayout({ title, subtitle, children }) {
           </div>
         </section>
 
-        {/* قسم الصورة */}
         <section className="hero-grid relative hidden p-10 text-white lg:block">
           <div className="absolute inset-0 opacity-30">
             <img

@@ -33,6 +33,8 @@ export const authAPI = {
   checkEmail: (email) => api.get('/auth/check-email', { params: { email } }),
   login: (data) => api.post('/auth/login', data),
   getMe: () => api.get('/auth/me'),
+  googleAuth: (data) => api.post('/auth/google', data),
+
 };
 
 // Jobs

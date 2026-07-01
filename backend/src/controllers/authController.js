@@ -231,4 +231,112 @@ const getMe = async (req, res) => {
   }
 };
 
-module.exports = { register, login, getMe };
+const { OAuth2Client } = require('google-auth-library');
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
+
+const googleAuth = async (req, res) => {
+  try {
+    const { credential, role } = req.body;
+
+    if (!credential) {
+      return res.status(400).json({ error: 'Google credential مطلوب' });
+    }
+
+    // تحقق من الـ token مع Google
+    const ticket = await googleClient.verifyIdToken({
+      idToken: credential,
+      audience: process.env.GOOGLE_CLIENT_ID,
+    });
+
+    const payload = ticket.getPayload();
+    const { email, name, picture } = payload;
+
+    // شوف إذا المستخدم موجود
+    let user = await prisma.user.findUnique({
+      where: { email: email.toLowerCase() },
+      include: {
+        jobSeekerProfile: true,
+        employerProfile: true,
+      },
+    });
+
+    if (user) {
+      // موجود — سجّل دخوله
+      if (user.isBlocked) {
+        return res.status(403).json({ error: 'تم حظر هذا الحساب.' });
+      }
+
+      const token = generateToken(user.id);
+      const { passwordHash: _, ...userWithoutPassword } = user;
+
+      return res.json({
+        message: 'تم تسجيل الدخول بنجاح',
+        token,
+        user: userWithoutPassword,
+      });
+    }
+
+    // مش موجود — اعمله حساب جديد
+    const userRole = role || 'JOB_SEEKER';
+
+    user = await prisma.user.create({
+      data: {
+        fullName: name,
+        email: email.toLowerCase(),
+        passwordHash: await bcrypt.hash(Math.random().toString(36), 10),
+        role: userRole,
+        avatar: picture || null,
+        trustScore: 50,
+        googleId: email,
+        ...(userRole === 'JOB_SEEKER' && {
+          jobSeekerProfile: {
+            create: {
+              skills: JSON.stringify([]),
+              availability: JSON.stringify([]),
+              preferredJobTypes: JSON.stringify([]),
+            },
+          },
+        }),
+        ...(userRole === 'EMPLOYER' && {
+          employerProfile: {
+            create: {
+              businessName: name,
+              businessType: 'غير محدد',
+              location: '',
+            },
+          },
+        }),
+      },
+      include: {
+        jobSeekerProfile: true,
+        employerProfile: true,
+      },
+    });
+
+    try {
+      await prisma.notification.create({
+        data: {
+          userId: user.id,
+          title: 'مرحباً بك في مياومه! 🎉',
+          message: 'تم إنشاء حسابك بنجاح عبر Google.',
+          type: 'WELCOME',
+        },
+      });
+    } catch (e) {}
+
+    const token = generateToken(user.id);
+    const { passwordHash: _, ...userWithoutPassword } = user;
+
+    return res.status(201).json({
+      message: 'تم إنشاء الحساب بنجاح',
+      token,
+      user: userWithoutPassword,
+      isNewUser: true,
+    });
+  } catch (error) {
+    console.error('Google auth error:', error);
+    return res.status(500).json({ error: 'حدث خطأ في تسجيل الدخول بـ Google' });
+  }
+};
+
+module.exports = { register, login, getMe, googleAuth };
